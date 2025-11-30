@@ -2,3 +2,6 @@
 /.devenv
 
 /target
+
+perf.data
+perf.data.old

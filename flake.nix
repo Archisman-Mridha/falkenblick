@@ -1,5 +1,5 @@
 {
-  description = "Instagram Clone development environment";
+  description = "Falkenblick development environment";
 
   inputs = {
     nixpkgs.url = "github:cachix/devenv-nixpkgs/rolling";
@@ -57,8 +57,17 @@
               };
 
               packages = with pkgs; [
-                fenix.packages.${system}.default.toolchain
+                (fenix.packages.${system}.complete.withComponents [
+                  "cargo"
+                  "clippy"
+                  "rust-src"
+                  "rustc"
+                  "rustfmt"
+                ])
                 rust-analyzer
+
+                time
+                perf
 
                 # The Java runtime is required by ./1brc/create_measurements.sh, to generate the
                 # dataset.
@@ -67,6 +76,5 @@
             })
           ];
         };
-
       });
 }

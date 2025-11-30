@@ -1,0 +1,39 @@
+[unstable]
+# This flag indicates that Cargo should compile the standard library from source code using the
+# same profile as the main build itself.
+# build-std = ["core", "alloc", "std"]
+
+[target.x86_64-unknown-linux-gnu]
+rustflags = [
+  # Generate and optimize code for the CPU running the compiler.
+  "-Ctarget-cpu=native",
+  #
+  # Single Instruction, Multiple Data (SIMD) processors are also known as short vector processors.
+  # They enable a single instruction to process multiple pieces of data simultaneously. They work
+  # by allowing multiple pieces of data to be packed into one data word and enabling the
+  # instruction to act on each piece of data. This is useful in processing cases where the same
+  # operation has to performed on large amounts of data.
+  #
+  # For example, take image processing. A common operation found in programs such as Photoshop
+  # would be to reduce the amount of red in an image by half. Assuming a 32-bit traditional
+  # processor that is Single Instruction, Single Data (SISD) and a 24 bit image, the information
+  # for one pixel would be put into one 32-bit word for processing. Each pixel would have to be
+  # processed individually. In a 128-bit SIMD processor, four 32-bit pixels could be packed into
+  # one 128-bit word and all four pixels could be processed simultaneously. Theoretically, this
+  # translates to a four fold improvement in processing time.
+  #
+  # One of the easiest ways to benefit from SIMD is to allow the compiler to generate code using
+  # certain vector instruction extensions.
+  "-Ctarget-feature=+sse3,+avx",
+  #
+  # When one function (suppose A) invokes another function (suppose B), A's stack address will
+  # always get pushed to the stack of B.
+  # This helps perf easily navigate the call stack.
+  #
+  # This option is turned off by default, since it costs a register to do the copy. And number of
+  # registers were very limited back in the old days.
+  #
+  # It turns out that having this on, along with the SIMD optimizations we did, shoots up the
+  # runtime by ~30s.
+  # "-Cforce-frame-pointers=yes",
+]

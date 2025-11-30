@@ -3,4 +3,19 @@ name = "falkenblick"
 version = "0.1.0"
 edition = "2024"
 
+[profile.release]
+# This option controls LLVM’s Link Time Optimizations (LTO). LTO can produce better optimized code,
+# using whole-program analysis, at the cost of longer linking time.
+# Specifying fat, we attempt to perform optimizations across all crates within the dependency graph.
+lto = "fat"
+#
+# This option controls which panic strategy to use.
+# We'll terminate the process upon panic.
+panic = "abort"
+#
+# This option controls the amount of debug information included in the compiled binary.
+# We want full debug information.
+debug = true
+
 [dependencies]
+libc = "0.2.177"
