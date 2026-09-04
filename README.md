@@ -33,9 +33,6 @@
   ```
 
 - Replacing `split_first( )`s by SIMD optimized operations :
-  > This actually slowed down my code 💀. Maybe because I don't have big enough registers to do the
-  > SIMD operation effectively.
-  > So, I have disable this **optimization** 🤣.
 
   ```log
   57.56s user 2.03s system 96% cpu 1:01.55 total
@@ -47,7 +44,15 @@
   43.54s user 1.11s system 99% cpu 0:44.84 total
   ```
 
-- Using a custom dumb but fast hash function, which doesn't consider collissions :
+> I changed the underlying machine at this point : from a `ThinkPad` to `Macbook Air M2`. Sorry!
+> In the new machine, it takes `29.89s` to run the program. Maybe, we're benefiting off the large
+> registers of `Macbook Air M2`.
+
+- Using a custom dumb but fast hash function, which doesn't consider collisions :
+
+  ```log
+  28.37s user 2.44s system 59% cpu 0:51.52 total
+  ```
 
 ## References
 

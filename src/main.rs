@@ -15,6 +15,60 @@ use {
 
 const SEMICOLONS: u8x64 = u8x64::splat(b';');
 
+/*
+  A lot of time was being spent behind hashing, while using the default hasher implementation that
+  Rust provides : because it does a bunch of stuff which is not required in our case (I'm not
+  aware of the specifics). So, we decided to come up with a dumb hasher implementation, where
+  we do the minimum required.
+
+  One thing to be careful of : collisions. The runtime increases exponentially with hash collisions.
+
+  We initially implemented the dumbest hasher, which consider the sum of the bytes as the hash.
+  However, that produces a lot of hash collisions, slowing down the program significantly.
+*/
+struct FastHasher(u64);
+
+impl Hasher for FastHasher {
+  fn finish(&self) -> u64 {
+    self.0
+  }
+
+  fn write(&mut self, bytes: &[u8]) {
+    /*
+      We split the input into chunks of 64 bits (8 bytes).
+
+      Let, h be the hash, which initially is 0xcbf29ce484222325. For every chunk c, we do :
+
+        (1) p = h * c.
+
+        (2) p is 128 bits. We set h = XOR of the first 64 bits with the last 64 bits.
+
+      A small change in the input thus creates a huge change in h. And we aren't doing many
+      operations to achieve this :).
+    */
+
+    let (chunks, remainder) = bytes.as_chunks::<8>();
+
+    let mut last = [1u8; 8];
+    last[..remainder.len()].copy_from_slice(remainder);
+
+    for &chunk in chunks.iter().chain(std::iter::once(&last)) {
+      let product = (self.0 as u128) * (u64::from_ne_bytes(chunk) as u128);
+      self.0 = ((product >> 64) as u64) ^ (product as u64);
+    }
+  }
+}
+
+struct FastHasherBuilder;
+
+impl BuildHasher for FastHasherBuilder {
+  type Hasher = FastHasher;
+
+  fn build_hasher(&self) -> Self::Hasher {
+    FastHasher(0xcbf29ce484222325)
+  }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
   let file = File::open("./1brc/measurements.txt")?;
 
@@ -40,7 +94,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     NOTE : Using &[u8] instead of Vec<u8> breaks the sequential read advice we gave to the Kernel.
   */
-  let mut stats: HashMap<Vec<u8>, (i16, i64, usize, i16)> = HashMap::with_capacity(10_000);
+  let mut stats: HashMap<Vec<u8>, (i16, i64, usize, i16), _> =
+    HashMap::with_capacity_and_hasher(10_000, FastHasherBuilder);
 
   loop {
     let line = next_line(data, current_line_starts_at);
@@ -181,8 +236,6 @@ fn next_line(data: &[u8], starts_at: usize) -> &[u8] {
 
 // Splits the given line at the semicolon character.
 // The station name and unparsed temperature are returned.
-// NOTE : This seems to slow down the code, eating ~20% of the runtime. Maybe because I don't have
-//        big enough registers to do the SIMD operation effectively.
 fn split_line(line: &[u8]) -> (&[u8], &[u8]) {
   // Again, instead of split_first( ), we implement a SIMD optimization.
   // Here, we have assumed that the line length <= 64 characters.
